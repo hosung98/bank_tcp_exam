@@ -26,6 +26,8 @@ public class C2001_Handler implements SimulatorTxHandler {
         return "C2001".equals(txCode);
     }
 
+    // C2001 요청, C2002 응답
+    // 입금요청에 따른 입금응답
     @Override
     public byte[] handle(byte[] rawTelegram, String nodeId) {
         C2001_Request req = C2001_Request.fromBytes(rawTelegram);
@@ -39,34 +41,45 @@ public class C2001_Handler implements SimulatorTxHandler {
         return res.toBytes();
     }
 
+
+    //서비스 처리 로직
     private C2002_Response buildC2002(C2001_Request req, String traceNo, String nodeId) {
         String now = LocalDateTime.now().format(TIME_FORMATTER);
 
+        // 거래번호가 있을경우 중복입급
         if (processedTraceNos.putIfAbsent(traceNo, Boolean.TRUE) != null) {
             return createC2002(req, traceNo, now, nodeId, "E0003", "F", "중복추적", balance.get());
         }
 
+        // 요청금액이 숫자가 아닐경우 오류 응답
         long amount = Long.parseLong(req.amount());
         if (amount <= 0) {
             return createC2002(req, traceNo, now, nodeId, "E0002", "F", "금액오류", balance.get());
         }
 
+        // 정상처리(잔액증가)
         long afterBalance = balance.addAndGet(amount);
         return createC2002(req, traceNo, now, nodeId, "00000", "S", "정상입금", afterBalance);
     }
 
+    // 응답생성
     private C2002_Response createC2002(
             C2001_Request req, String traceNo, String now, String nodeId,
             String resCode, String status, String msg, long bal
     ) {
         return new C2002_Response(
+                //헤더부
                 new CommonHeader("C2002", traceNo, now, resCode),
                 new ExtraHeader(req.extraHeader().agencyCode(), req.extraHeader().channelType(), nodeId),
+
+                //바디부
                 req.accountNo(),
                 req.amount(),
                 String.valueOf(bal),
                 status,
                 msg,
+
+                //테일러부
                 new TelegramTrailer("1", "E9F8A7B6", "@@")
         );
     }

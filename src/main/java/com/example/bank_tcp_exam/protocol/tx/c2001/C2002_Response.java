@@ -1,14 +1,13 @@
-package com.example.bank_tcp_exam.protocol.tx.c0001;
+package com.example.bank_tcp_exam.protocol.tx.c2001;
 
 import com.example.bank_tcp_exam.codec.ByteCodec;
 import com.example.bank_tcp_exam.protocol.common.CommonHeader;
 import com.example.bank_tcp_exam.protocol.common.ExtraHeader;
 import com.example.bank_tcp_exam.protocol.common.TelegramTrailer;
 
-public record C0002_Response (
+public record C2002_Response(
         //헤더부
         CommonHeader commonHeader,
-        //부가헤더부
         ExtraHeader extraHeader,
 
         //바디부
@@ -43,7 +42,7 @@ public record C0002_Response (
     }
 
 
-    public static C0002_Response fromBytes(byte[] telegram) {
+    public static C2002_Response fromBytes(byte[] telegram) {
 
         //전체 전문길이 체크
         if (telegram.length != TOTAL_LENGTH) {
@@ -75,7 +74,7 @@ public record C0002_Response (
         // 테일러부
         TelegramTrailer trailer = TelegramTrailer.fromBytes(telegram, bodyOffset + BODY_LENGTH);
 
-        return new C0002_Response(
+        return new C2002_Response(
                 common, extra, accountNo, amount, balanceAfter, processStatus, processMessage, trailer
         );    }
 }
